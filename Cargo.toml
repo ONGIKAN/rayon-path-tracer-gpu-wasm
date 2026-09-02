@@ -1,0 +1,48 @@
+[package]
+name = "rayon-path-tracer-gpu"
+version = "0.1.0"
+edition = "2021"
+description = "cubecl GPU（WebGPU/wgpu）路径追踪渲染器独立 WASM 产物（双 wasm 产物架构的 GPU 侧）"
+license = "MIT"
+
+# cdylib 供 wasm-bindgen 生成 WASM；rlib 供本地二进制复用渲染核心
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "path_tracer_gpu_cli"
+path = "src/main.rs"
+
+[[bin]]
+name = "dump_wgsl"
+path = "src/dump_wgsl.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# cubecl GPU 路径追踪后端（WebGPU / wgpu）
+# 关闭 default features 避免引入 cubecl-std / CPU / CUDA 等无关后端，
+# 仅启用 wgpu 后端 + std
+cubecl = { version = "0.10", default-features = false, features = ["wgpu", "std"] }
+cubecl-runtime = { version = "0.10", features = ["storage-bytes"] }
+cubecl-common = { version = "0.10", features = ["serde", "hash"] }
+
+# WASM 专属依赖：native 构建（cargo build / cargo run）不引入
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "0.2"
+# wasm-bindgen 的 async 导出（pub async fn -> Promise）需要 wasm_bindgen_futures
+wasm-bindgen-futures = "0.4"
+# cubecl/wgpu 依赖链在 wasm32-unknown-unknown 下需要 getrandom 的 JS 后端
+getrandom = { version = "0.4", features = ["wasm_js"] }
+# 非 atomics wasm 下 wgpu 官方支持 WebGPU 句柄 Send/Sync（fragile feature），
+# 无需 vendor patch；本产物刻意不带 atomics 目标特性（与 CPU 产物分离）
+wgpu = { version = "29", features = ["fragile-send-sync-non-atomic-wasm"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+
+[dev-dependencies]
+log = "0.4"

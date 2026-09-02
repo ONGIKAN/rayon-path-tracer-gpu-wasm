@@ -1,0 +1,12 @@
+# Rust / Node 构建产物
+# 注意：vendor/ 保留提交；pkg/ 与 pkg_gpu/（WASM 产物）保留提交
+target/
+node_modules/
+temp_rustc_test/
+
+# 渲染输出 / 日志 / 临时文件
+*.ppm
+*.log
+$err
+$out
+*.tmp
